@@ -953,14 +953,92 @@ input.input-error {
     flex: 1 1 100%; /* Add subject row spans full width */
   }
 
-  /* Table styles optimization for small screens */
+  /* Table styles optimization for small screens: Transform columns into card lists */
+  .data-table,
+  .data-table thead,
+  .data-table tbody,
+  .data-table tr,
   .data-table th,
   .data-table td {
-    padding: 10px 8px;
+    display: block;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  /* Disable Sticky Columns on mobile */
+  .data-table th:nth-child(1),
+  .data-table td:nth-child(1),
+  .data-table th:nth-child(2),
+  .data-table td:nth-child(2) {
+    position: static !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    border-right: none !important;
+  }
+
+  .data-table thead {
+    display: none; /* Hide table headers */
+  }
+
+  .data-table tbody tr {
+    margin-bottom: 20px;
+    background: rgba(30, 41, 59, 0.3);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+  }
+
+  .data-table tbody tr:hover {
+    background-color: rgba(30, 41, 59, 0.4) !important;
+  }
+
+  .data-table td {
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+    padding: 10px 0 !important;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    text-align: right;
+    white-space: normal;
+  }
+
+  .data-table td:last-child {
+    border-bottom: none;
+    justify-content: center;
+    padding-top: 14px !important;
+  }
+
+  /* Insert labels dynamically on the left of each cell */
+  .data-table td::before {
+    content: attr(data-label);
+    text-align: left;
+    font-weight: 600;
+    color: var(--text-muted);
     font-size: 13px;
+    padding-right: 12px;
+  }
+
+  .data-table .td-input {
+    max-width: 160px;
+    text-align: right;
+    border: 1px solid var(--border-color) !important;
+    background: rgba(15, 23, 42, 0.5) !important;
+    padding: 6px 10px !important;
+  }
+
+  .data-table .td-input:focus {
+    background: rgba(15, 23, 42, 0.8) !important;
+  }
+
+  .td-readonly {
+    padding: 0 !important;
   }
 
   .table-scroll-container {
+    background: transparent !important;
+    border: none !important;
     -webkit-overflow-scrolling: touch; /* Smooth kinetic scroll in iOS Safari */
   }
 }

@@ -350,6 +350,23 @@ function renderTable() {
   elSubjectsTbody.innerHTML = '';
   const lang = state.language || 'zh';
 
+  // Retrieve translation labels for mobile card views
+  const tId = TRANSLATIONS[lang].th_id;
+  const tName = TRANSLATIONS[lang].th_name;
+  const tWeight = TRANSLATIONS[lang].th_weight;
+  const tAcbDose = TRANSLATIONS[lang].th_acb_dose;
+  const tAcbSuppDose = TRANSLATIONS[lang].th_acb_supp_dose;
+  const tSeedWeight = TRANSLATIONS[lang].th_seed_weight;
+  const tAcbCalc = TRANSLATIONS[lang].th_acb_calc;
+  const tAcbSuppCalc = TRANSLATIONS[lang].th_acb_supp_calc;
+  const tAcbTotalCalc = TRANSLATIONS[lang].th_acb_total_calc;
+  const tSeedRatio = TRANSLATIONS[lang].th_seed_ratio;
+  const tAcbRatio = TRANSLATIONS[lang].th_acb_ratio;
+  const tSeedVolume = TRANSLATIONS[lang].th_seed_volume;
+  const tAcbVolume = TRANSLATIONS[lang].th_acb_volume;
+  const tAcbSuppVolume = TRANSLATIONS[lang].th_acb_supp_volume;
+  const tAction = TRANSLATIONS[lang].th_action;
+
   state.subjects.forEach((subject, index) => {
     const tr = document.createElement('tr');
     tr.className = 'table-row-item';
@@ -363,45 +380,45 @@ function renderTable() {
     const namePlaceholder = lang === 'zh' ? `例如: S${index + 1}` : `e.g. S${index + 1}`;
 
     tr.innerHTML = `
-      <td style="text-align: center; color: var(--text-muted); font-weight: 600;">${index + 1}</td>
-      <td>
+      <td data-label="${tId}" style="text-align: center; color: var(--text-muted); font-weight: 600;">${index + 1}</td>
+      <td data-label="${tName}">
         <input type="text" class="td-input text-main" 
                value="${subject.name}" 
                data-id="${subject.id}" 
                data-field="name" 
                placeholder="${namePlaceholder}" />
       </td>
-      <td>
+      <td data-label="${tWeight}">
         <input type="number" class="td-input font-numeric" step="0.01" min="0"
                value="${subject.weight !== undefined ? subject.weight : ''}" 
                data-id="${subject.id}" 
                data-field="weight" 
                placeholder="0.00" />
       </td>
-      <td>
+      <td data-label="${tAcbDose}">
         <input type="number" class="td-input font-numeric" style="color: var(--color-acb-light);" step="0.0001" min="0"
                value="${subject.acbDose !== undefined ? subject.acbDose : ''}" 
                data-id="${subject.id}" 
                data-field="acbDose" 
                placeholder="0.0000" />
       </td>
-      <td>
+      <td data-label="${tAcbSuppDose}">
         <input type="number" class="td-input font-numeric" style="color: var(--color-primary-light);" step="0.0001" min="0"
                value="${subject.acbSuppDose !== undefined ? subject.acbSuppDose : '0.0000'}" 
                data-id="${subject.id}" 
                data-field="acbSuppDose" 
                placeholder="0.0000" />
       </td>
-      <td class="td-readonly text-seed cell-seed-weight" style="text-align: right;">-</td>
-      <td class="td-readonly text-acb cell-acb-calc" style="text-align: right;">-</td>
-      <td class="td-readonly text-supp-light cell-acb-supp-calc" style="text-align: right;">-</td>
-      <td class="td-readonly text-total-light cell-acb-total-calc" style="text-align: right;">-</td>
-      <td class="td-readonly text-seed cell-seed-ratio" style="text-align: right;">-</td>
-      <td class="td-readonly text-acb cell-acb-ratio" style="text-align: right;">-</td>
-      <td class="td-readonly text-seed cell-seed-volume" style="text-align: right; font-weight: 700; background-color: rgba(16, 185, 129, 0.03);">-</td>
-      <td class="td-readonly text-acb cell-acb-volume" style="text-align: right; font-weight: 700; background-color: rgba(6, 182, 212, 0.03);">-</td>
-      <td class="td-readonly text-supp-light cell-acb-supp-volume" style="text-align: right; font-weight: 700; background-color: rgba(99, 102, 241, 0.03);">-</td>
-      <td style="text-align: center;">
+      <td class="td-readonly text-seed cell-seed-weight" data-label="${tSeedWeight}" style="text-align: right;">-</td>
+      <td class="td-readonly text-acb cell-acb-calc" data-label="${tAcbCalc}" style="text-align: right;">-</td>
+      <td class="td-readonly text-supp-light cell-acb-supp-calc" data-label="${tAcbSuppCalc}" style="text-align: right;">-</td>
+      <td class="td-readonly text-total-light cell-acb-total-calc" data-label="${tAcbTotalCalc}" style="text-align: right;">-</td>
+      <td class="td-readonly text-seed cell-seed-ratio" data-label="${tSeedRatio}" style="text-align: right;">-</td>
+      <td class="td-readonly text-acb cell-acb-ratio" data-label="${tAcbRatio}" style="text-align: right;">-</td>
+      <td class="td-readonly text-seed cell-seed-volume" data-label="${tSeedVolume}" style="text-align: right; font-weight: 700; background-color: rgba(16, 185, 129, 0.03);">-</td>
+      <td class="td-readonly text-acb cell-acb-volume" data-label="${tAcbVolume}" style="text-align: right; font-weight: 700; background-color: rgba(6, 182, 212, 0.03);">-</td>
+      <td class="td-readonly text-supp-light cell-acb-supp-volume" data-label="${tAcbSuppVolume}" style="text-align: right; font-weight: 700; background-color: rgba(99, 102, 241, 0.03);">-</td>
+      <td data-label="${tAction}" style="text-align: center;">
         <button class="btn-delete" data-id="${subject.id}" title="${lang === 'zh' ? '刪除此行' : 'Delete Row'}">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
         </button>
