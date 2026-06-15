@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-TW">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧪</text></svg>" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- Apple iOS Safari Web App Capable (PWA support) -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="ChemDose Pro" />
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 rx=%2220%22 fill=%22%236366f1%22/><text y=%22.75em%22 x=%220.1em%22 font-size=%2265%22>🧪</text></svg>" />
+    <meta name="description" content="專業化學與生物學實驗劑量計算器，協助研究人員根據受試者體重快速計算種子溶液與 ACB 溶液的分配重、配製比重及分裝體積。" />
+    <title>實驗劑量計算與分裝管理系統 | ChemDose Pro</title>
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  </head>
+  <body>
+    <div id="app">
+      <!-- Background Decorative Elements -->
+      <div class="bg-glow bg-glow-1"></div>
+      <div class="bg-glow bg-glow-2"></div>
+
+      <header class="app-header animate-fade-in">
+        <div class="logo-area">
+          <div class="logo-icon">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="feather feather-activity"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+          </div>
+          <div class="logo-text">
+            <h1>ChemDose <span>Pro</span></h1>
+            <p data-i18n="logo_sub">實驗劑量計算與分裝管理系統</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button id="btn-lang-toggle" class="btn-lang" title="Switch to English / 切換至繁中">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-lang-icon"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
+            <span id="lang-text">English</span>
+          </button>
+          <div class="status-indicator">
+            <span class="status-dot"></span>
+            <span id="save-status">資料已同步至本地快取</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="app-layout">
+        <!-- Top: Config Panel (Horizontal Layout) -->
+        <section class="panel-card config-panel animate-fade-in">
+          <div class="panel-header">
+            <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <h2 data-i18n="config_title">實驗配置參數設定</h2>
+          </div>
+          
+          <div class="config-horizontal-grid">
+            <form id="config-form" class="config-form-horizontal">
+              <!-- Seed Config Section -->
+              <div class="config-section border-seed">
+                <div class="section-title text-seed">
+                  <span class="badge badge-seed">SEED</span>
+                  <h3 data-i18n="seed_title">種子溶液參數</h3>
+                </div>
+                <div class="input-grid">
+                  <div class="input-group">
+                    <label for="seed-dose" data-i18n="label_seed_dose">種子劑量 (g/kg)</label>
+                    <div class="input-wrapper">
+                      <input type="number" id="seed-dose" class="font-numeric" step="0.0001" min="0" required placeholder="例如: 0.05" />
+                      <div class="custom-spinner">
+                        <button type="button" class="spin-btn spin-up" tabindex="-1">▲</button>
+                        <button type="button" class="spin-btn spin-down" tabindex="-1">▼</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="input-group">
+                    <label for="seed-volume-actual" data-i18n="label_seed_volume_actual">種子實際調製總體積 (mL)</label>
+                    <div class="input-wrapper has-unit">
+                      <input type="number" id="seed-volume-actual" class="font-numeric" step="0.01" min="0" required placeholder="例如: 50" />
+                      <div class="custom-spinner">
+                        <button type="button" class="spin-btn spin-up" tabindex="-1">▲</button>
+                        <button type="button" class="spin-btn spin-down" tabindex="-1">▼</button>
+                      </div>
+                      <span class="unit-tag">mL</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- ACB Config Section -->
+              <div class="config-section border-acb">
+                <div class="section-title text-acb">
+                  <span class="badge badge-acb">ACB</span>
+                  <h3 data-i18n="acb_title">ACB 溶液參數</h3>
+                </div>
+                <div class="input-grid">
+                  <div class="input-group">
+                    <label for="acb-default-dose" data-i18n="label_acb_default_dose">ACB 預設劑量 (g/kg)</label>
+                    <div class="input-wrapper">
+                      <input type="number" id="acb-default-dose" class="font-numeric" step="0.0001" min="0" required placeholder="例如: 0.1" />
+                      <div class="custom-spinner">
+                        <button type="button" class="spin-btn spin-up" tabindex="-1">▲</button>
+                        <button type="button" class="spin-btn spin-down" tabindex="-1">▼</button>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="input-group">
+                    <label for="acb-volume-actual" data-i18n="label_acb_volume_actual">ACB 實際調製總體積 (mL)</label>
+                    <div class="input-wrapper has-unit">
+                      <input type="number" id="acb-volume-actual" class="font-numeric" step="0.01" min="0" required placeholder="例如: 100" />
+                      <div class="custom-spinner">
+                        <button type="button" class="spin-btn spin-up" tabindex="-1">▲</button>
+                        <button type="button" class="spin-btn spin-down" tabindex="-1">▼</button>
+                      </div>
+                      <span class="unit-tag">mL</span>
+                    </div>
+                  </div>
+                  <div class="input-group full-width">
+                    <label for="acb-pool-supp" data-i18n="label_acb_pool_supp">預配補充 ACB 重量 (g)</label>
+                    <div class="input-wrapper has-unit">
+                      <input type="number" id="acb-pool-supp" class="font-numeric" step="0.0001" min="0" required placeholder="例如: 50.00" />
+                      <div class="custom-spinner">
+                        <button type="button" class="spin-btn spin-up" tabindex="-1">▲</button>
+                        <button type="button" class="spin-btn spin-down" tabindex="-1">▼</button>
+                      </div>
+                      <span class="unit-tag">g</span>
+                    </div>
+                  </div>
+              </div>
+              </div>
+            </form>
+
+            <!-- Calculations Summary Card -->
+            <div class="summary-card">
+              <h4 data-i18n="summary_title">理論需求總量摘要</h4>
+              <div class="summary-grid">
+                <div class="summary-item">
+                  <span class="summary-label" data-i18n="summary_count">受試者總數</span>
+                  <span id="summary-count" class="summary-value font-numeric">0</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label" data-i18n="summary_weight">總體重</span>
+                  <span id="summary-weight" class="summary-value font-numeric">0.00 kg</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label" data-i18n="summary_seed_weight">理論總種子重</span>
+                  <span id="summary-seed-weight" class="summary-value text-seed font-numeric">0.0000 g</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label" data-i18n="summary_acb_weight">理論總基礎 ACB 重</span>
+                  <span id="summary-acb-weight" class="summary-value text-acb font-numeric">0.0000 g</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label" data-i18n="summary_acb_supp_weight">受試者補充總 ACB 重</span>
+                  <span id="summary-acb-supp-weight" class="summary-value font-numeric" style="color: var(--color-primary-light);">0.0000 g</span>
+                </div>
+                <div class="summary-item">
+                  <span class="summary-label" data-i18n="summary_acb_total_subject">受試者 ACB 總需求重</span>
+                  <span id="summary-acb-total-subject" class="summary-value font-numeric" style="color: #a78bfa;">0.0000 g</span>
+                </div>
+                <div class="summary-item" style="grid-column: span 2; border-top: 1px dashed var(--border-color); padding-top: 12px; margin-top: 4px;">
+                  <span class="summary-label" data-i18n="summary_acb_total_prepared">實際配置 ACB 總重</span>
+                  <span id="summary-acb-total-prepared" class="summary-value font-numeric" style="color: #38bdf8; font-size: 22px;">0.0000 g</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom: Table Area -->
+        <section class="panel-card table-panel animate-fade-in">
+          <div class="panel-header-row">
+            <div class="panel-header">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
+              <h2 data-i18n="table_title">受試者體重與分裝劑量清單</h2>
+            </div>
+            <div class="table-actions">
+              <button id="btn-add-subject" class="btn btn-primary btn-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                <span data-i18n="btn_add_subject">新增一列 (Tab)</span>
+              </button>
+              <button id="btn-clear-all" class="btn btn-danger btn-sm" data-i18n="btn_clear_all">清空資料</button>
+              
+              <!-- Config Save / Load buttons -->
+              <button id="btn-save-config" class="btn btn-primary btn-sm" style="background: linear-gradient(135deg, #4f46e5 0%, #3730a3 100%);" data-i18n="btn_save_config" data-i18n-title="btn_save_config_title" title="儲存配置設定為 JSON 檔案">
+                儲存設定檔
+              </button>
+              <button id="btn-load-config" class="btn btn-success btn-sm" style="background: rgba(99, 102, 241, 0.1); border-color: rgba(99, 102, 241, 0.2); color: var(--color-primary-light);" data-i18n="btn_load_config" data-i18n-title="btn_load_config_title" title="讀取先前下載的 JSON 設定檔">
+                載入設定檔
+              </button>
+              <input type="file" id="input-load-config" style="display: none;" accept=".json" />
+
+              <button id="btn-export-csv" class="btn btn-success btn-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="btn-icon"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span data-i18n="btn_export_csv">匯出 CSV</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-scroll-container">
+            <table id="subjects-table" class="data-table">
+              <thead>
+                <tr>
+                  <th width="60" style="text-align: center;" data-i18n="th_id">編號</th>
+                  <th width="140" data-i18n="th_name">受試者名稱</th>
+                  <th width="110" data-i18n="th_weight">體重 (kg)</th>
+                  <th class="text-acb-light" width="120" data-i18n="th_acb_dose">ACB 基礎劑量 (g/kg)</th>
+                  <th class="text-supp-light" width="120" data-i18n="th_acb_supp_dose">ACB 補充劑量 (g/kg)</th>
+                  <th class="th-calc text-seed-light" width="120" data-i18n="th_seed_weight">計算種子重 (g)</th>
+                  <th class="th-calc text-acb-light" width="120" data-i18n="th_acb_calc">計算基礎 ACB 重 (g)</th>
+                  <th class="th-calc text-supp-light" width="120" data-i18n="th_acb_supp_calc">計算補充 ACB 重 (g)</th>
+                  <th class="th-calc text-total-light" width="120" data-i18n="th_acb_total_calc">計算 ACB 總重 (g)</th>
+                  <th class="th-calc text-seed-light" width="115" data-i18n="th_seed_ratio">種子比例 (%)</th>
+                  <th class="th-calc text-acb-light" width="115" data-i18n="th_acb_ratio">ACB 比例 (%)</th>
+                  <th class="th-volume text-seed-light" width="140" data-i18n="th_seed_volume">需使用種子體積 (mL)</th>
+                  <th class="th-volume text-acb-light" width="140" data-i18n="th_acb_volume">需使用基礎 ACB 體積 (mL)</th>
+                  <th class="th-volume text-supp-light" width="140" data-i18n="th_acb_supp_volume">需使用補充 ACB 體積 (mL)</th>
+                  <th width="70" style="text-align: center;" data-i18n="th_action">操作</th>
+                </tr>
+              </thead>
+              <tbody id="subjects-tbody">
+                <!-- Rows will be dynamically generated here -->
+              </tbody>
+            </table>
+          </div>
+
+          <div class="table-footer-info">
+            <p id="table-footer-tip" data-i18n="table_footer_tip">💡 提示：在表格中可以直接點擊並修改「受試者名稱」、「體重」與「ACB 基礎劑量」及「ACB 補充劑量」，所有計算欄位將立即自動更新！資料會自動存在瀏覽器中（重新整理也不會不見）。您也可以點擊「儲存設定檔」備份資料到電腦中。</p>
+          </div>
+        </section>
+      </main>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="toast">Data Saved</div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
