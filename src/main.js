@@ -51,7 +51,7 @@ const TRANSLATIONS = {
     
     // status & prompt
     status_synced: "資料已同步至本地快取",
-    status_loaded_json: "已從專案 config.json 自動載入",
+    status_cache_error: "⚠️ 無法寫入本地快取（請確認未開啟無痕模式）",
     toast_cache_updated: "快取已更新",
     toast_csv_ok: "CSV 匯出成功",
     toast_config_saved: "設定檔 config.json 下載成功",
@@ -117,7 +117,7 @@ const TRANSLATIONS = {
     
     // status & prompt
     status_synced: "Data synced to local cache",
-    status_loaded_json: "Auto-loaded from config.json",
+    status_cache_error: "⚠️ Unable to save locally (check Private Browsing)",
     toast_cache_updated: "Cache Updated",
     toast_csv_ok: "CSV exported successfully",
     toast_config_saved: "Config config.json exported",
@@ -155,7 +155,17 @@ const DEFAULT_STATE = {
 };
 
 // --- App State ---
-let state = { ...DEFAULT_STATE };
+const STORAGE_KEY = 'chemdose_pro_state_v9';
+let storageWriteFailed = false;
+
+function createDefaultState() {
+  return {
+    ...DEFAULT_STATE,
+    subjects: DEFAULT_STATE.subjects.map(s => ({ ...s }))
+  };
+}
+
+let state = createDefaultState();
 
 // --- DOM Elements ---
 const elSeedDose = document.getElementById('seed-dose');
@@ -200,45 +210,89 @@ function formatString(template, ...args) {
   });
 }
 
+// --- Helper: Escape HTML for input values ---
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+// --- Helper: Normalize Loaded State ---
+function normalizeState(raw) {
+  const base = createDefaultState();
+  if (typeof raw !== 'object' || raw === null) {
+    return base;
+  }
+
+  const normalized = {
+    seedDose: raw.seedDose !== undefined && !isNaN(parseFloat(raw.seedDose)) ? parseFloat(raw.seedDose) : base.seedDose,
+    seedVolumeActual: raw.seedVolumeActual !== undefined && !isNaN(parseFloat(raw.seedVolumeActual)) ? parseFloat(raw.seedVolumeActual) : base.seedVolumeActual,
+    acbDefaultDose: raw.acbDefaultDose !== undefined && !isNaN(parseFloat(raw.acbDefaultDose))
+      ? parseFloat(raw.acbDefaultDose)
+      : (raw.acbDose !== undefined && !isNaN(parseFloat(raw.acbDose)) ? parseFloat(raw.acbDose) : base.acbDefaultDose),
+    acbVolumeActual: raw.acbVolumeActual !== undefined && !isNaN(parseFloat(raw.acbVolumeActual)) ? parseFloat(raw.acbVolumeActual) : base.acbVolumeActual,
+    acbPoolSupp: raw.acbPoolSupp !== undefined && !isNaN(parseFloat(raw.acbPoolSupp)) ? parseFloat(raw.acbPoolSupp) : base.acbPoolSupp,
+    language: raw.language === 'en' ? 'en' : 'zh',
+    subjects: []
+  };
+
+  if (Array.isArray(raw.subjects) && raw.subjects.length > 0) {
+    const usedIds = new Set();
+    let nextId = 1;
+    normalized.subjects = raw.subjects.map((s, idx) => {
+      const parsedId = parseInt(s?.id, 10);
+      let id = (!isNaN(parsedId) && parsedId > 0 && !usedIds.has(parsedId)) ? parsedId : nextId;
+      while (usedIds.has(id)) id++;
+      usedIds.add(id);
+      nextId = Math.max(nextId, id + 1);
+
+      return {
+        id,
+        name: s?.name !== undefined && s?.name !== null ? String(s.name) : `Subject ${idx + 1}`,
+        weight: s?.weight !== undefined && !isNaN(parseFloat(s.weight)) ? parseFloat(s.weight) : 0,
+        acbDose: s?.acbDose !== undefined && !isNaN(parseFloat(s.acbDose)) ? parseFloat(s.acbDose) : normalized.acbDefaultDose,
+        acbSuppDose: s?.acbSuppDose !== undefined && !isNaN(parseFloat(s.acbSuppDose)) ? parseFloat(s.acbSuppDose) : 0.0
+      };
+    });
+  } else {
+    normalized.subjects = base.subjects;
+  }
+
+  return normalized;
+}
+
 // --- Load / Save Cache ---
 function loadStateFromCache() {
-  const cached = localStorage.getItem('chemdose_pro_state_v9');
-  if (cached) {
-    try {
-      state = JSON.parse(cached);
-      if (!Array.isArray(state.subjects) || state.subjects.length === 0) {
-        state.subjects = [ ...DEFAULT_STATE.subjects ];
-      }
-      if (state.acbDefaultDose === undefined && state.acbDose !== undefined) {
-        state.acbDefaultDose = state.acbDose;
-      }
-      if (state.acbPoolSupp === undefined) {
-        state.acbPoolSupp = DEFAULT_STATE.acbPoolSupp;
-      }
-      if (state.language === undefined) {
-        state.language = DEFAULT_STATE.language;
-      }
-      state.subjects.forEach(s => {
-        if (s.acbDose === undefined) {
-          s.acbDose = state.acbDefaultDose || DEFAULT_STATE.acbDefaultDose;
-        }
-        if (s.acbSuppDose === undefined) {
-          s.acbSuppDose = 0.0;
-        }
-      });
-    } catch (e) {
-      console.error('Failed to parse cached state', e);
-      state = { ...DEFAULT_STATE };
+  try {
+    const cached = localStorage.getItem(STORAGE_KEY);
+    if (cached) {
+      const parsed = JSON.parse(cached);
+      state = normalizeState(parsed);
+      return;
     }
-  } else {
-    state = { ...DEFAULT_STATE };
+  } catch (e) {
+    console.error('Failed to read or parse cached state', e);
   }
+  state = createDefaultState();
 }
 
 let saveTimeout = null;
-function saveStateToCache() {
-  localStorage.setItem('chemdose_pro_state_v9', JSON.stringify(state));
-  
+function saveStateToCache(showNotification = true) {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    storageWriteFailed = false;
+  } catch (e) {
+    storageWriteFailed = true;
+    console.error('Failed to save state to localStorage', e);
+    const lang = state.language || 'zh';
+    elSaveStatus.innerHTML = `<span style="color: #f87171; font-weight: 700;">${TRANSLATIONS[lang].status_cache_error}</span>`;
+    return;
+  }
+
+  if (!showNotification) return;
+
   if (saveTimeout) clearTimeout(saveTimeout);
   saveTimeout = setTimeout(() => {
     const lang = state.language || 'zh';
@@ -253,50 +307,6 @@ function showToast(message) {
   setTimeout(() => {
     toast.classList.remove('show');
   }, 2000);
-}
-
-// --- Load Initial State (fetch config.json -> fallback to localStorage -> fallback to default) ---
-async function loadInitialState() {
-  try {
-    const response = await fetch('config.json?t=' + Date.now());
-    if (response.ok) {
-      const parsed = await response.json();
-      if (typeof parsed === 'object' && parsed !== null) {
-        state = parsed;
-        
-        if (!Array.isArray(state.subjects) || state.subjects.length === 0) {
-          state.subjects = [ ...DEFAULT_STATE.subjects ];
-        }
-        
-        if (state.acbDefaultDose === undefined && state.acbDose !== undefined) {
-          state.acbDefaultDose = state.acbDose;
-        }
-        if (state.acbPoolSupp === undefined) {
-          state.acbPoolSupp = DEFAULT_STATE.acbPoolSupp;
-        }
-        if (state.language === undefined) {
-          state.language = DEFAULT_STATE.language;
-        }
-        
-        state.subjects.forEach(s => {
-          if (s.acbDose === undefined) {
-            s.acbDose = state.acbDefaultDose || DEFAULT_STATE.acbDefaultDose;
-          }
-          if (s.acbSuppDose === undefined) {
-            s.acbSuppDose = 0.0;
-          }
-        });
-        
-        const lang = state.language || 'zh';
-        elSaveStatus.textContent = TRANSLATIONS[lang].status_loaded_json;
-        return;
-      }
-    }
-  } catch (e) {
-    console.warn('Could not fetch config.json, falling back to LocalStorage', e);
-  }
-
-  loadStateFromCache();
 }
 
 // --- i18n Dom Render ---
@@ -383,7 +393,7 @@ function renderTable() {
       <td data-label="${tId}" style="text-align: center; color: var(--text-muted); font-weight: 600;">${index + 1}</td>
       <td data-label="${tName}">
         <input type="text" class="td-input text-main" 
-               value="${subject.name}" 
+               value="${escapeHtml(subject.name)}" 
                data-id="${subject.id}" 
                data-field="name" 
                placeholder="${namePlaceholder}" />
@@ -430,7 +440,7 @@ function renderTable() {
 }
 
 // --- Core Calculation Engine & In-Place DOM Updates ---
-function updateCalculations() {
+function updateCalculations(showCacheToast = true) {
   const seedDose = parseFloat(elSeedDose.value) || 0;
   const seedVolumeActual = parseFloat(elSeedVolumeActual.value) || 0;
   const acbVolumeActual = parseFloat(elAcbVolumeActual.value) || 0;
@@ -541,7 +551,11 @@ function updateCalculations() {
   });
 
   // Save Cache
-  saveStateToCache();
+  saveStateToCache(showCacheToast);
+
+  if (storageWriteFailed && totalAcbSuppWeightCalc <= acbPoolSupp) {
+    elSaveStatus.innerHTML = `<span style="color: #f87171; font-weight: 700;">${TRANSLATIONS[lang].status_cache_error}</span>`;
+  }
 }
 
 // --- Add Subject ---
@@ -666,6 +680,7 @@ function exportCsv() {
   document.body.appendChild(link);
   link.click();
   document.body.removeChild(link);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
   
   showToast(TRANSLATIONS[lang].toast_csv_ok);
 }
@@ -673,14 +688,18 @@ function exportCsv() {
 // --- Save Config JSON File ---
 function saveConfigJson() {
   const lang = state.language || 'zh';
-  const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+  const jsonString = JSON.stringify(state, null, 2);
+  const blob = new Blob([jsonString], { type: 'application/json;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
   const downloadAnchor = document.createElement('a');
   
-  downloadAnchor.setAttribute("href", dataStr);
-  downloadAnchor.setAttribute("download", "config.json");
+  downloadAnchor.setAttribute('href', url);
+  downloadAnchor.setAttribute('download', 'config.json');
+  downloadAnchor.style.visibility = 'hidden';
   document.body.appendChild(downloadAnchor);
   downloadAnchor.click();
   document.body.removeChild(downloadAnchor);
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
   
   showToast(TRANSLATIONS[lang].toast_config_saved);
 }
@@ -695,51 +714,39 @@ function loadConfigJson(e) {
   fileReader.onload = function(event) {
     try {
       const parsed = JSON.parse(event.target.result);
-      if (typeof parsed !== 'object' || parsed === null) {
-        throw new Error('無效的設定檔格式');
+      if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+        throw new Error(lang === 'zh' ? '無效的設定檔格式' : 'Invalid config format');
       }
-      
-      if (parsed.seedDose !== undefined) state.seedDose = parsed.seedDose;
-      if (parsed.seedVolumeActual !== undefined) state.seedVolumeActual = parsed.seedVolumeActual;
-      
-      if (parsed.acbDefaultDose !== undefined) {
-        state.acbDefaultDose = parsed.acbDefaultDose;
-      } else if (parsed.acbDose !== undefined) {
-        state.acbDefaultDose = parsed.acbDose;
+      if (!Array.isArray(parsed.subjects) || parsed.subjects.length === 0) {
+        throw new Error(lang === 'zh' ? '設定檔中缺少有效的受試者清單 (subjects)' : 'Missing valid subjects list in config');
       }
-      
-      if (parsed.acbVolumeActual !== undefined) state.acbVolumeActual = parsed.acbVolumeActual;
-      if (parsed.acbPoolSupp !== undefined) state.acbPoolSupp = parsed.acbPoolSupp;
-      if (parsed.language !== undefined) state.language = parsed.language;
-      
-      if (Array.isArray(parsed.subjects) && parsed.subjects.length > 0) {
-        state.subjects = parsed.subjects;
-      }
-      
-      state.subjects.forEach(s => {
-        if (s.acbDose === undefined) s.acbDose = state.acbDefaultDose || 0.1;
-        if (s.acbSuppDose === undefined) s.acbSuppDose = 0.0;
-      });
+
+      state = normalizeState(parsed);
       
       initInputs();
       updatePageLanguage();
       renderTable();
-      updateCalculations();
+      updateCalculations(false);
       
       showToast(TRANSLATIONS[state.language || 'zh'].toast_config_loaded);
-      e.target.value = '';
     } catch (err) {
       alert(TRANSLATIONS[lang].alert_load_fail + err.message);
+    } finally {
+      e.target.value = '';
     }
   };
-  fileReader.readAsText(file);
+  fileReader.onerror = function() {
+    alert(TRANSLATIONS[lang].alert_load_fail + (lang === 'zh' ? '無法讀取檔案' : 'Failed to read file'));
+    e.target.value = '';
+  };
+  fileReader.readAsText(file, 'utf-8');
 }
 
 // --- Register Event Listeners ---
 
 // Global inputs
 [elSeedDose, elSeedVolumeActual, elAcbDefaultDose, elAcbVolumeActual, elAcbPoolSupp].forEach(el => {
-  el.addEventListener('input', () => {
+  const handleGlobalChange = () => {
     if (el === elAcbDefaultDose) {
       const newDose = parseFloat(elAcbDefaultDose.value) || 0;
       state.subjects.forEach(subject => {
@@ -749,7 +756,9 @@ function loadConfigJson(e) {
       });
     }
     updateCalculations();
-  });
+  };
+  el.addEventListener('input', handleGlobalChange);
+  el.addEventListener('change', handleGlobalChange);
 });
 
 // Custom spinner button click handler
@@ -783,27 +792,29 @@ document.addEventListener('click', (e) => {
 });
 
 // Table edits (Updates memory in-place and triggers calculations)
-elSubjectsTbody.addEventListener('input', (e) => {
+function handleTableInput(e) {
   if (e.target.classList.contains('td-input')) {
-    const id = parseInt(e.target.dataset.id);
+    const id = parseInt(e.target.dataset.id, 10);
     const field = e.target.dataset.field;
     const value = e.target.value;
 
     const subject = state.subjects.find(s => s.id === id);
     if (subject) {
       if (field === 'weight') {
-        subject.weight = value === '' ? 0 : parseFloat(value);
+        subject.weight = value === '' ? 0 : (parseFloat(value) || 0);
       } else if (field === 'acbDose') {
-        subject.acbDose = value === '' ? 0 : parseFloat(value);
+        subject.acbDose = value === '' ? 0 : (parseFloat(value) || 0);
       } else if (field === 'acbSuppDose') {
-        subject.acbSuppDose = value === '' ? 0 : parseFloat(value);
+        subject.acbSuppDose = value === '' ? 0 : (parseFloat(value) || 0);
       } else {
         subject.name = value;
       }
       updateCalculations();
     }
   }
-});
+}
+elSubjectsTbody.addEventListener('input', handleTableInput);
+elSubjectsTbody.addEventListener('change', handleTableInput);
 
 // Delete buttons
 elSubjectsTbody.addEventListener('click', (e) => {
@@ -962,11 +973,25 @@ elBtnLangToggle.addEventListener('click', () => {
   showToast(state.language === 'zh' ? '已切換至繁體中文' : 'Switched to English');
 });
 
+// Flush cache when page is hidden/closed (especially important on iOS Safari)
+window.addEventListener('pagehide', () => saveStateToCache(false));
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') {
+    saveStateToCache(false);
+  }
+});
+
 // --- App Startup ---
-window.addEventListener('DOMContentLoaded', async () => {
-  await loadInitialState();
+function initApp() {
+  loadStateFromCache();
   initInputs();
   updatePageLanguage(); // Translate layout
   renderTable(); // First DOM creation
-  updateCalculations(); // First calculations & cell updates
-});
+  updateCalculations(false); // First calculations & cell updates (without startup toast)
+}
+
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', initApp);
+} else {
+  initApp();
+}
